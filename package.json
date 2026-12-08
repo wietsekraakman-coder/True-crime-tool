@@ -1,0 +1,13 @@
+{
+  "name": "true-crime-radar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dashboard met het actuele true-crime-docu-aanbod op alle Nederlandse streamingdiensten",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "fetch": "node scripts/fetch-data.mjs",
+    "test": "node --test scripts/truecrime.test.mjs",
+    "start": "node scripts/fetch-data.mjs && npx --yes serve ."
+  }
+}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>True Crime Radar · docu's op alle streamingdiensten</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d0e11">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="True Crime">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">●</span>
+      <div>
+        <h1>True Crime Radar</h1>
+        <p class="sub" id="updated">Docu's en docuseries op alle Nederlandse streamingdiensten</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-view="recent" aria-selected="true">Recent toegevoegd</button>
+      <button role="tab" data-view="all" aria-selected="false">Alle docu's</button>
+      <button role="tab" data-view="list" aria-selected="false">Mijn lijst <span id="listCount" class="pill"></span></button>
+    </nav>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Overzicht"></section>
+
+  <section class="filters" aria-label="Filters">
+    <div class="row">
+      <input type="search" id="q" placeholder="Zoek op titel of onderwerp (bv. moord, sekte, oplichter)…" autocomplete="off">
+      <select id="type" aria-label="Soort">
+        <option value="">Films &amp; series</option>
+        <option value="MOVIE">Alleen films</option>
+        <option value="SHOW">Alleen series</option>
+      </select>
+      <select id="minScore" aria-label="Minimale IMDb-score">
+        <option value="0">Elke score</option>
+        <option value="6">IMDb 6+</option>
+        <option value="7">IMDb 7+</option>
+        <option value="7.5">IMDb 7,5+</option>
+        <option value="8">IMDb 8+</option>
+      </select>
+      <select id="period" aria-label="Uitgebracht">
+        <option value="">Elk jaar</option>
+        <option value="1">Dit jaar</option>
+        <option value="2">Laatste 2 jaar</option>
+        <option value="5">Laatste 5 jaar</option>
+      </select>
+      <select id="sort" aria-label="Sorteren">
+        <option value="added">Nieuwst toegevoegd</option>
+        <option value="trending">Populair nu</option>
+        <option value="score">Hoogste IMDb-score</option>
+        <option value="release">Nieuwste release</option>
+        <option value="title">A – Z</option>
+      </select>
+      <label class="check"><input type="checkbox" id="hideSeen"> Verberg gezien</label>
+    </div>
+    <div class="providers" id="providers" aria-label="Streamingdiensten"></div>
+  </section>
+
+  <main id="main"></main>
+
+  <dialog id="detail"></dialog>
+
+  <footer class="foot">
+    Data: <a href="https://www.justwatch.com/nl" target="_blank" rel="noopener">JustWatch</a> · alleen abonnementen en gratis diensten (geen huur/koop) ·
+    true crime = documentaire met misdaadgenre of duidelijke true-crime-onderwerpen.
+  </footer>
+
+  <script src="data/titles.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  </script>
+</body>
+</html>
