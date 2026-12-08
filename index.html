@@ -24,6 +24,7 @@
         <p class="sub" id="updated">Docu's en docuseries op alle Nederlandse streamingdiensten</p>
       </div>
     </div>
+    <div class="countries" id="countries" role="group" aria-label="Land" hidden></div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-view="recent" aria-selected="true">Recent toegevoegd</button>
       <button role="tab" data-view="all" aria-selected="false">Alle docu's</button>
@@ -71,11 +72,11 @@
   <dialog id="detail"></dialog>
 
   <footer class="foot">
-    Data: <a href="https://www.justwatch.com/nl" target="_blank" rel="noopener">JustWatch</a> · alleen abonnementen en gratis diensten (geen huur/koop) ·
+    Data: <a href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch</a> · alleen abonnementen en gratis diensten (geen huur/koop) ·
     true crime = documentaire met misdaadgenre of duidelijke true-crime-onderwerpen.
   </footer>
 
-  <script src="data/titles.js"></script>
+  <script src="data/countries.js" onerror="window.TC_COUNTRIES = null"></script>
   <script src="assets/app.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
