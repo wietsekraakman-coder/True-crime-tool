@@ -1,0 +1,54 @@
+name: Data verversen
+
+on:
+  schedule:
+    - cron: '17 5 * * *' # elke dag rond 06:17 / 07:17 Nederlandse tijd
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/update-data.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Unit tests
+        run: node --test scripts/truecrime.test.mjs
+
+      - name: True crime docu's ophalen
+        id: fetch
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/fetch-data.mjs 2>&1 | tee data/last-run.log
+
+      - name: Wijzigingen committen
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898315+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Geen wijzigingen."
+          else
+            git commit -m "Data ververst: $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Faal als ophalen mislukte
+        if: steps.fetch.outcome == 'failure'
+        run: exit 1
