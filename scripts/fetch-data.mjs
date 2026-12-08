@@ -52,8 +52,9 @@ async function gql(operationName, query, variables, attempt = 1) {
     }
     return json.data;
   } catch (err) {
-    if (!err.graphql && attempt < 4) {
-      await sleep(1000 * 2 ** attempt);
+    if (!err.graphql && attempt < 6) {
+      // Bij rate limiting (429) flink wachten: 4, 8, 16, 32, 64 s.
+      await sleep(2000 * 2 ** attempt);
       return gql(operationName, query, variables, attempt + 1);
     }
     throw err;
@@ -189,7 +190,7 @@ function normaliseNode(node) {
 function normalisePackage(p) {
   return {
     id: p.packageId,
-    name: p.clearName,
+    name: (p.clearName || '').trim(),
     short: p.shortName,
     slug: p.technicalName,
     icon: p.icon ? IMAGES + p.icon.replace('{profile}', 's100').replace('{format}', 'png') : null,
@@ -257,7 +258,7 @@ async function fetchPopular(pkgShort = null, label = 'alle diensten') {
     for (const e of edges) all.push(normaliseNode(e.node));
     process.stdout.write(`\rDocumentaires (${label}): ${all.length}/${Math.min(total ?? MAX_TITLES, MAX_TITLES)}`);
     if (edges.length < PAGE) break;
-    await sleep(300);
+    await sleep(700);
   }
   process.stdout.write('\n');
   return { titles: all, total };
@@ -316,10 +317,10 @@ async function fetchNewTitles() {
       }
       if (!conn.pageInfo?.hasNextPage) break;
       after = conn.pageInfo.endCursor;
-      await sleep(250);
+      await sleep(600);
     }
     process.stdout.write(`\rNieuw toegevoegd: ${i + 1}/${NEW_DAYS} dagen bekeken`);
-    await sleep(250);
+    await sleep(600);
   }
   process.stdout.write('\n');
   return added;
@@ -351,21 +352,27 @@ async function main() {
   const now = new Date();
   const today = isoDate(now);
   const historyPath = join(DATA_DIR, 'history.json');
-  const history = await readJson(historyPath, { firstRun: today, seen: {} });
+  const history = await readJson(historyPath, { firstRun: today, seen: {}, added: {} });
+  history.added ||= {};
 
+  // Eerst de nieuwe titels (belangrijkst), dan het totale aanbod.
+  const newEntries = await fetchNewTitles();
   const packages = await fetchPackages();
   const { titles: docs, total } = await fetchPopular();
 
-  // Titels samenvoegen op id. De algemene lijst houdt na ~2000 titels op,
-  // dus daarna lopen we per dienst nog door de documentaires heen.
+  // Titels samenvoegen op id. De algemene lijst houdt na ~2000 titels op, dus daarna
+  // lopen we nog door de documentaires van de diensten die in die lijst voorkomen.
   const byId = new Map();
   for (const t of docs) byId.set(t.id, t);
-  for (const p of packages) {
-    if (!p.short) continue;
+  const counts = new Map();
+  for (const t of docs) for (const p of t.providers) counts.set(p.id, (counts.get(p.id) || 0) + 1);
+  const extraPackages = packages
+    .filter((p) => p.short && (counts.get(p.id) || 0) >= 3)
+    .sort((a, b) => counts.get(b.id) - counts.get(a.id));
+  for (const p of extraPackages) {
     const { titles } = await fetchPopular(p.short, p.name);
     for (const t of titles) if (!byId.has(t.id)) byId.set(t.id, t);
   }
-  const newEntries = await fetchNewTitles();
   for (const e of newEntries) if (!byId.has(e.title.id)) byId.set(e.title.id, e.title);
 
   // Toevoegdatum per titel+dienst uit newTitles.
@@ -394,9 +401,12 @@ async function main() {
       const key = `${t.id}|${p.id}`;
       if (!history.seen[key]) history.seen[key] = today;
       const fromApi = addedMap.get(key);
+      // Toevoegdatums bewaren, zodat een mislukte of afgeremde run ze niet kwijtraakt.
+      if (fromApi && (!history.added[key] || history.added[key].date < fromApi.date)) history.added[key] = fromApi;
+      const known = history.added[key];
       p.firstSeen = history.seen[key];
-      p.added = fromApi?.date || (history.firstRun < p.firstSeen ? p.firstSeen : null);
-      p.newSeason = fromApi?.season ?? null;
+      p.added = known?.date || (history.firstRun < p.firstSeen ? p.firstSeen : null);
+      p.newSeason = known?.season ?? null;
     }
     const addedDates = t.providers.map((p) => p.added).filter(Boolean).sort();
     result.push({
