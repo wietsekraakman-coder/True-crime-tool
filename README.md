@@ -42,10 +42,19 @@ Het workflowbestand staat in `setup/update-data.yml`. Kopieer het naar
 Daarna haalt GitHub elke ochtend het nieuwste aanbod op en commit het in `data/`.
 Je kunt hem ook handmatig starten via het tabblad *Actions → Data verversen → Run workflow*.
 
-### Online bekijken
+### Online bekijken (GitHub Pages)
 
-Zet GitHub Pages aan (*Settings → Pages → Deploy from a branch → main / root*).
-Let op: voor een privé-repository vereist GitHub Pages een betaald GitHub-abonnement.
+1. *Settings → Pages* → bij **Source** kies *Deploy from a branch*, branch **main**, map **/ (root)** → *Save*.
+2. Na een minuut staat het dashboard op `https://wietsekraakman-coder.github.io/True-crime-tool/`.
+
+Let op: GitHub Pages voor een privé-repository vereist GitHub Pro. Met een gratis account
+moet de repository openbaar zijn (*Settings → General → Danger Zone → Change visibility*).
+
+### Als app op je iPhone
+
+Open de Pages-link in **Safari** → deelknop → **Zet op beginscherm**. Je krijgt een eigen
+icoon en de app opent schermvullend, zonder adresbalk. Hij werkt ook offline met de laatst
+opgehaalde data. "Mijn lijst" en "gezien" worden op de telefoon zelf bewaard.
 
 ## Hoe "recent toegevoegd" werkt
 
