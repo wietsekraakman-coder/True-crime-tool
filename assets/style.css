@@ -82,11 +82,12 @@ main { padding: 8px 24px 40px; }
 .body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .title { font-weight: 650; font-size: 15px; line-height: 1.25; }
 .meta { color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
-.desc { color: #c3c7cf; font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.desc { color: #c3c7cf; font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .badge { font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 2px 6px; background: var(--panel-2); color: var(--muted); }
 .badge.new { background: var(--accent); color: #fff; }
 .badge.imdb { background: var(--gold); color: #111; }
+.badge.imdb .votes { font-weight: 500; opacity: .75; }
 .badge.trend { background: rgba(70, 167, 88, .18); color: #7fd48f; }
 .svc { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; align-items: center; }
 .svc img { width: 24px; height: 24px; border-radius: 6px; }

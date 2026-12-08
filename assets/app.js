@@ -54,6 +54,7 @@
   const typeLabel = (t) => (t.type === 'SHOW' ? 'Docuserie' : 'Docufilm');
   const imdb = (t) => (t.scores && t.scores.imdb ? t.scores.imdb : null);
   const fmtScore = (n) => (n == null ? '–' : n.toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  const shortVotes = (n) => `${n >= 1000 ? `${Math.round(n / 1000)}k` : n} stemmen`;
   const fmtVotes = (n) => (n == null ? '' : n >= 1000 ? `${Math.round(n / 1000).toLocaleString('nl-NL')}k stemmen` : `${n} stemmen`);
 
   // ---------- State ----------
@@ -175,11 +176,13 @@
         <div class="meta"><span>${typeLabel(t)}</span><span>${t.year || ''}</span><span>${runtimeText(t)}</span></div>
         <div class="badges">
           ${isNew ? `<span class="badge new">${newSeason ? `S${newSeason.newSeason} nieuw` : 'Nieuw'} · ${relDay(added).toLowerCase()}</span>` : ''}
-          ${score ? `<span class="badge imdb">IMDb ${fmtScore(score)}</span>` : ''}
+          ${score
+            ? `<span class="badge imdb" title="${esc(fmtVotes(t.scores.imdbVotes))}">IMDb ${fmtScore(score)}${t.scores.imdbVotes ? ` <span class="votes">· ${esc(shortVotes(t.scores.imdbVotes))}</span>` : ''}</span>`
+            : '<span class="badge" title="Nog geen IMDb-score (vaak omdat de docu net uit is)">IMDb –</span>'}
           ${t.chartRank && t.chartRank <= 100 ? `<span class="badge trend">#${t.chartRank} populair</span>` : ''}
           ${added && !isNew ? `<span class="badge">+ ${fmtDate(added)}</span>` : ''}
         </div>
-        <div class="desc">${esc(t.description)}</div>
+        <div class="desc">${esc(t.description) || '<em>Geen omschrijving beschikbaar.</em>'}</div>
         <div class="svc">${provs}${more}
           <span class="actions">
             <button class="icon-btn" data-act="save" aria-pressed="${!!store.saved[t.id]}" title="Op mijn lijst">${store.saved[t.id] ? '★' : '☆'} Lijst</button>
@@ -367,6 +370,11 @@
     const known = new Set(DATA.providers.map((p) => p.id));
     state.providers = (state.providers || []).filter((id) => known.has(id));
   }
+
+  // Logo's die niet laden verbergen in plaats van een kapot plaatje te tonen.
+  document.addEventListener('error', (e) => {
+    if (e.target.tagName === 'IMG') e.target.style.display = 'none';
+  }, true);
 
   bind();
   renderHeader();
