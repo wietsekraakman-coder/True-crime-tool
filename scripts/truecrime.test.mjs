@@ -23,3 +23,9 @@ test('natuur- en cultuurdocu telt niet mee', () => {
   assert.equal(classifyTrueCrime(doc('Our Planet', 'Wildlife documentary about nature.')).match, false);
   assert.equal(classifyTrueCrime(doc('Pop Culture', 'A history of pop culture and music.')).match, false);
 });
+
+test('speelfilm met per ongeluk een docu-label telt niet mee', () => {
+  assert.equal(classifyTrueCrime(doc('Snow White and the Huntsman', 'The King is murdered.', ['act', 'doc', 'drm', 'fnt'])).match, false);
+  assert.equal(classifyTrueCrime(doc('High Crimes', 'A lawyer defends her husband in a murder trial.', ['crm', 'doc', 'trl'])).match, false);
+  assert.equal(classifyTrueCrime(doc("Heaven's Gate: The Cult of Cults", 'The story of the cult.', ['crm', 'doc', 'scf'])).match, true);
+});

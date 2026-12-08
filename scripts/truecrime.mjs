@@ -20,13 +20,13 @@ const KEYWORDS = [
   'verdwijning', 'verdwenen', 'ontvoering', 'ontvoerd', 'rechtszaak', 'veroordeeld',
   'gevangenis', 'politie', 'oplichter', 'oplichting', 'fraude', 'overval', 'liquidatie',
   'onderwereld', 'drugsbaron', 'sekte', 'doodgeschoten', 'gedood', 'dader', 'slachtoffer',
-  'cold case', 'justitie', 'misbruik', 'stalker', 'getuige', 'ontvoerder',
+  'cold case', 'onopgelost', 'justitie', 'misbruik', 'stalker', 'getuige', 'ontvoerder',
 ];
 
 // Woorden die bij documentaires vaak vals alarm geven (natuur, sport, muziek).
 const NEGATIVE = [
   'wildlife', 'nature documentary', 'natuur', 'dieren', 'animal kingdom', 'planet earth',
-  'cooking', 'koken', 'formula 1', 'football club', 'concert film', 'world tour',
+  'cooking', 'koken', ' lion', 'hyena', 'predators of', 'alien', 'ufo', 'formula 1', 'football club', 'concert film', 'world tour',
 ];
 
 function normalise(s) {
@@ -41,6 +41,15 @@ export function classifyTrueCrime(t) {
   const genres = t.genres || [];
   if (!genres.includes('doc')) return { match: false, reason: null, score: 0 };
 
+  // JustWatch plakt het docu-label soms op speelfilms. Typische fictiegenres sluiten we uit,
+  // tenzij de titel zelf overduidelijk true crime is (bv. "Heaven's Gate: The Cult of Cults").
+  const titleText = normalise(t.title);
+  const titleIsTrueCrime = TITLE_STRONG.some((k) => wordHit(titleText, k));
+  if (genres.some((g) => FICTION_GENRES.has(g)) && !titleIsTrueCrime) {
+    return { match: false, reason: null, score: 0 };
+  }
+  if (EXCLUDE_TITLES.has(normalise(t.title).trim())) return { match: false, reason: null, score: 0 };
+
   const text = normalise(`${t.title} ${t.description}`);
   const hits = [...new Set(KEYWORDS)].filter((k) => wordHit(text, k));
   const negatives = NEGATIVE.filter((k) => text.includes(k));
@@ -48,10 +57,25 @@ export function classifyTrueCrime(t) {
 
   let score = hits.length + (isCrimeGenre ? 3 : 0) - negatives.length * 2;
   if (isCrimeGenre && score > 0) return { match: true, reason: 'genre', score };
-  if (hits.length >= 2 && score >= 2) return { match: true, reason: 'keywords', score };
-  if (hits.some((h) => STRONG.has(h)) && score >= 1) return { match: true, reason: 'keywords', score };
+  // Zonder misdaadgenre: minstens één sterk true-crime-woord en nog een tweede aanwijzing.
+  if (hits.some((h) => STRONG.has(h)) && score >= 2) return { match: true, reason: 'keywords', score };
+  if (hits.length >= 3 && score >= 3) return { match: true, reason: 'keywords', score };
   return { match: false, reason: null, score };
 }
+
+const FICTION_GENRES = new Set(['act', 'fnt', 'rma', 'fml', 'wsn', 'scf']);
+
+const TITLE_STRONG = [
+  'murder', 'killer', 'killing', 'cult', 'crime', 'missing', 'disappearance', 'serial',
+  'moord', 'misdaad', 'vermist', 'scam', 'swindler', 'heist', 'trial', 'case',
+];
+
+// Speelfilms/-series die JustWatch toch als documentaire labelt (handmatig bijgehouden).
+const EXCLUDE_TITLES = new Set([
+  'high crimes', 'numb3rs', 'the cabinet of dr. caligari', 'in between', 'domino',
+  'american animals', 'the enemy within', 'palliative', 'bullet in the head', 'the barn',
+  'scenes', 'g.b.h.', 'the border', 'first act', 'spy high',
+]);
 
 const STRONG = new Set([
   'true crime', 'murder', 'murdered', 'murderer', 'serial killer', 'homicide', 'cold case',

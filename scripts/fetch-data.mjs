@@ -210,12 +210,19 @@ function normaliseOffers(offers) {
       availableTo: o.availableTo || null,
     });
   }
-  return [...byPkg.values()];
+  return dedupeChannels([...byPkg.values()]);
+}
+
+// "X Amazon Channel" en "Netflix Kids" zijn dubbelingen als de dienst zelf er ook al bij staat.
+function dedupeChannels(list) {
+  const base = (n) => n.replace(/\s+(Amazon Channel|Apple TV Channel|Kids|basic with Ads|Standard with Ads)$/i, '').toLowerCase().replace(/\s+/g, '');
+  const direct = new Set(list.filter((p) => base(p.name) === p.name.toLowerCase().replace(/\s+/g, '')).map((p) => base(p.name)));
+  return list.filter((p) => base(p.name) === p.name.toLowerCase().replace(/\s+/g, '') || !direct.has(base(p.name)));
 }
 
 // ---------- Ophalen ----------
 
-async function fetchPopular() {
+async function fetchPopular(pkgShort = null, label = 'alle diensten') {
   const all = [];
   let total = null;
   let filter = {
@@ -223,6 +230,7 @@ async function fetchPopular() {
     objectTypes: ['MOVIE', 'SHOW'],
     monetizationTypes: ['FLATRATE', 'FREE', 'ADS'],
     excludeIrrelevantTitles: false,
+    ...(pkgShort ? { packages: [pkgShort] } : {}),
   };
   for (let offset = 0; offset < MAX_TITLES; offset += PAGE) {
     let data;
@@ -232,17 +240,22 @@ async function fetchPopular() {
       });
     } catch (err) {
       if (err.graphql && filter.monetizationTypes) {
-        warnings.push(`popularTitles zonder monetizationTypes-filter opnieuw geprobeerd: ${err.message}`);
-        filter = { genres: ['doc'], objectTypes: ['MOVIE', 'SHOW'] };
+        warnings.push(`popularTitles (${label}) zonder monetizationTypes-filter opnieuw geprobeerd: ${err.message}`);
+        delete filter.monetizationTypes;
+        delete filter.excludeIrrelevantTitles;
         offset -= PAGE;
         continue;
+      }
+      if (pkgShort) {
+        warnings.push(`popularTitles (${label}) mislukt: ${err.message}`);
+        break;
       }
       throw err;
     }
     const edges = data.popularTitles.edges || [];
     total ??= data.popularTitles.totalCount;
     for (const e of edges) all.push(normaliseNode(e.node));
-    process.stdout.write(`\rDocumentaires opgehaald: ${all.length}/${Math.min(total ?? MAX_TITLES, MAX_TITLES)}`);
+    process.stdout.write(`\rDocumentaires (${label}): ${all.length}/${Math.min(total ?? MAX_TITLES, MAX_TITLES)}`);
     if (edges.length < PAGE) break;
     await sleep(300);
   }
@@ -267,7 +280,7 @@ async function fetchNewTitles() {
     for (let page = 0; page < 10; page++) {
       const variables = {
         country: COUNTRY, language: LANGUAGE, date, first: PAGE, after,
-        filter: { genres: ['doc'], objectTypes: ['MOVIE', 'SHOW'] },
+        filter: { genres: ['doc'] },
       };
       const variant = NEW_TITLES_VARIANTS[variantIdx];
       if (variant.pageType) variables.pageType = 'NEW';
@@ -340,15 +353,19 @@ async function main() {
   const historyPath = join(DATA_DIR, 'history.json');
   const history = await readJson(historyPath, { firstRun: today, seen: {} });
 
-  const [{ titles: docs, total }, newEntries, packages] = [
-    await fetchPopular(),
-    await fetchNewTitles(),
-    await fetchPackages(),
-  ];
+  const packages = await fetchPackages();
+  const { titles: docs, total } = await fetchPopular();
 
-  // Titels samenvoegen (popular + nieuw toegevoegd) op id.
+  // Titels samenvoegen op id. De algemene lijst houdt na ~2000 titels op,
+  // dus daarna lopen we per dienst nog door de documentaires heen.
   const byId = new Map();
   for (const t of docs) byId.set(t.id, t);
+  for (const p of packages) {
+    if (!p.short) continue;
+    const { titles } = await fetchPopular(p.short, p.name);
+    for (const t of titles) if (!byId.has(t.id)) byId.set(t.id, t);
+  }
+  const newEntries = await fetchNewTitles();
   for (const e of newEntries) if (!byId.has(e.title.id)) byId.set(e.title.id, e.title);
 
   // Toevoegdatum per titel+dienst uit newTitles.
@@ -366,6 +383,7 @@ async function main() {
   const result = [];
   let skipped = 0;
   for (const t of byId.values()) {
+    t.providers = dedupeChannels(t.providers);
     if (!t.providers.length) continue;
     const tc = classifyTrueCrime(t);
     if (!tc.match) {
