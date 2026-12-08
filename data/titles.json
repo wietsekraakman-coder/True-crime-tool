@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08T18:03:14.098Z",
+ "generatedAt": "2026-12-08T18:09:00.862Z",
  "country": "NL",
  "source": "JustWatch",
  "stats": {
@@ -7554,53 +7554,6 @@
    "added": null
   },
   {
-   "id": "tm1863019",
-   "type": "MOVIE",
-   "title": "Aileen: Queen of the Serial Killers",
-   "year": 2025,
-   "releaseDate": "2025-10-29",
-   "runtime": 104,
-   "seasons": null,
-   "description": "Aileen Wuornos remains a rarity: a female serial killer. From childhood abuse to death-row revelations, this documentary revisits her life and crimes.",
-   "genres": [
-    "crm",
-    "doc"
-   ],
-   "ageCertification": "16",
-   "imdbId": "tt38457052",
-   "tmdbId": "1550569",
-   "poster": "https://images.justwatch.com/poster/338118240/s332/aileen-queen-of-the-serial-killers.jpg",
-   "backdrop": "https://images.justwatch.com/backdrop/336144146/s1440/aileen-queen-of-the-serial-killers.jpg",
-   "scores": {
-    "imdb": 6.1,
-    "imdbVotes": 5300,
-    "tmdb": 7,
-    "tomatometer": null,
-    "justwatch": 66
-   },
-   "chartRank": 2692,
-   "chartTrend": "DOWN",
-   "url": "https://www.justwatch.com/nl/movie/aileen-queen-of-the-serial-killers",
-   "providers": [
-    {
-     "id": 8,
-     "name": "Netflix",
-     "short": "nfx",
-     "slug": "netflix",
-     "icon": "https://images.justwatch.com/icon/207360008/s100/netflix.png",
-     "kind": "abonnement",
-     "link": "https://www.netflix.com/title/81673047",
-     "episodes": null,
-     "availableTo": null,
-     "firstSeen": "2026-12-08",
-     "added": null,
-     "newSeason": null
-    }
-   ],
-   "trueCrime": "genre",
-   "added": null
-  },
-  {
    "id": "ts432409",
    "type": "SHOW",
    "title": "Deadly Influence: The Social Media Murders",
@@ -7638,6 +7591,53 @@
      "kind": "abonnement",
      "link": "https://play.hbomax.com/video/watch/07b0a3b3-7db4-47a4-8a29-265e29c2020f?utm_source=universal_search",
      "episodes": 2,
+     "availableTo": null,
+     "firstSeen": "2026-12-08",
+     "added": null,
+     "newSeason": null
+    }
+   ],
+   "trueCrime": "genre",
+   "added": null
+  },
+  {
+   "id": "tm1863019",
+   "type": "MOVIE",
+   "title": "Aileen: Queen of the Serial Killers",
+   "year": 2025,
+   "releaseDate": "2025-10-29",
+   "runtime": 104,
+   "seasons": null,
+   "description": "Aileen Wuornos remains a rarity: a female serial killer. From childhood abuse to death-row revelations, this documentary revisits her life and crimes.",
+   "genres": [
+    "crm",
+    "doc"
+   ],
+   "ageCertification": "16",
+   "imdbId": "tt38457052",
+   "tmdbId": "1550569",
+   "poster": "https://images.justwatch.com/poster/338118240/s332/aileen-queen-of-the-serial-killers.jpg",
+   "backdrop": "https://images.justwatch.com/backdrop/336144146/s1440/aileen-queen-of-the-serial-killers.jpg",
+   "scores": {
+    "imdb": 6.1,
+    "imdbVotes": 5300,
+    "tmdb": 7,
+    "tomatometer": null,
+    "justwatch": 66
+   },
+   "chartRank": 2697,
+   "chartTrend": "DOWN",
+   "url": "https://www.justwatch.com/nl/movie/aileen-queen-of-the-serial-killers",
+   "providers": [
+    {
+     "id": 8,
+     "name": "Netflix",
+     "short": "nfx",
+     "slug": "netflix",
+     "icon": "https://images.justwatch.com/icon/207360008/s100/netflix.png",
+     "kind": "abonnement",
+     "link": "https://www.netflix.com/title/81673047",
+     "episodes": null,
      "availableTo": null,
      "firstSeen": "2026-12-08",
      "added": null,
@@ -9104,53 +9104,6 @@
    "added": null
   },
   {
-   "id": "ts460601",
-   "type": "SHOW",
-   "title": "People Magazine Investigates: Cults",
-   "year": 2018,
-   "releaseDate": "2018-06-04",
-   "runtime": 42,
-   "seasons": 2,
-   "description": "People Magazine explores shocking stories of ordinary people who, lured by promises of eternal life, get caught up in a terrifying web of abuse, deception, and manipulation. Explore the deeply disturbing world of cults through the eyes of survivors who managed to escape.",
-   "genres": [
-    "crm",
-    "doc"
-   ],
-   "ageCertification": "12",
-   "imdbId": "tt8461242",
-   "tmdbId": "90634",
-   "poster": "https://images.justwatch.com/poster/159890953/s332/people-magazine-investigates-cults.jpg",
-   "backdrop": "https://images.justwatch.com/backdrop/159891838/s1440/people-magazine-investigates-cults.jpg",
-   "scores": {
-    "imdb": 7.5,
-    "imdbVotes": 299,
-    "tmdb": 7,
-    "tomatometer": null,
-    "justwatch": 36
-   },
-   "chartRank": 3139,
-   "chartTrend": "UP",
-   "url": "https://www.justwatch.com/nl/tv-series/people-magazine-investigates-cults",
-   "providers": [
-    {
-     "id": 1899,
-     "name": "HBO Max",
-     "short": "mxx",
-     "slug": "max",
-     "icon": "https://images.justwatch.com/icon/332884837/s100/max.png",
-     "kind": "abonnement",
-     "link": "https://play.hbomax.com/video/watch/b6213f74-010a-4723-b6e4-a84d1d844874?utm_source=universal_search",
-     "episodes": 2,
-     "availableTo": "2027-01-30",
-     "firstSeen": "2026-12-08",
-     "added": null,
-     "newSeason": null
-    }
-   ],
-   "trueCrime": "genre",
-   "added": null
-  },
-  {
    "id": "ts390552",
    "type": "SHOW",
    "title": "The Curious Case of Natalia Grace",
@@ -9283,6 +9236,53 @@
      "link": "https://www.netflix.com/title/81715711",
      "episodes": 1,
      "availableTo": null,
+     "firstSeen": "2026-12-08",
+     "added": null,
+     "newSeason": null
+    }
+   ],
+   "trueCrime": "genre",
+   "added": null
+  },
+  {
+   "id": "ts460601",
+   "type": "SHOW",
+   "title": "People Magazine Investigates: Cults",
+   "year": 2018,
+   "releaseDate": "2018-06-04",
+   "runtime": 42,
+   "seasons": 2,
+   "description": "People Magazine explores shocking stories of ordinary people who, lured by promises of eternal life, get caught up in a terrifying web of abuse, deception, and manipulation. Explore the deeply disturbing world of cults through the eyes of survivors who managed to escape.",
+   "genres": [
+    "crm",
+    "doc"
+   ],
+   "ageCertification": "12",
+   "imdbId": "tt8461242",
+   "tmdbId": "90634",
+   "poster": "https://images.justwatch.com/poster/159890953/s332/people-magazine-investigates-cults.jpg",
+   "backdrop": "https://images.justwatch.com/backdrop/159891838/s1440/people-magazine-investigates-cults.jpg",
+   "scores": {
+    "imdb": 7.5,
+    "imdbVotes": 300,
+    "tmdb": 7,
+    "tomatometer": null,
+    "justwatch": 36
+   },
+   "chartRank": 3180,
+   "chartTrend": "DOWN",
+   "url": "https://www.justwatch.com/nl/tv-series/people-magazine-investigates-cults",
+   "providers": [
+    {
+     "id": 1899,
+     "name": "HBO Max",
+     "short": "mxx",
+     "slug": "max",
+     "icon": "https://images.justwatch.com/icon/332884837/s100/max.png",
+     "kind": "abonnement",
+     "link": "https://play.hbomax.com/video/watch/b6213f74-010a-4723-b6e4-a84d1d844874?utm_source=universal_search",
+     "episodes": 2,
+     "availableTo": "2027-01-30",
      "firstSeen": "2026-12-08",
      "added": null,
      "newSeason": null
@@ -12890,8 +12890,8 @@
     "tomatometer": null,
     "justwatch": 48
    },
-   "chartRank": 4184,
-   "chartTrend": "DOWN",
+   "chartRank": 4182,
+   "chartTrend": "UP",
    "url": "https://www.justwatch.com/nl/tv-series/dont-pick-up-the-phone",
    "providers": [
     {
@@ -15250,7 +15250,7 @@
     "tomatometer": null,
     "justwatch": 49
    },
-   "chartRank": 4971,
+   "chartRank": 4973,
    "chartTrend": "UP",
    "url": "https://www.justwatch.com/nl/tv-series/the-line",
    "providers": [
