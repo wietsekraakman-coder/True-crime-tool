@@ -216,11 +216,25 @@ function normaliseOffers(offers) {
   return dedupeChannels([...byPkg.values()]);
 }
 
-// "X Amazon Channel" en "Netflix Kids" zijn dubbelingen als de dienst zelf er ook al bij staat.
+// Varianten van dezelfde dienst samenvoegen: "Paramount Plus Premium/Essential",
+// "HBO Max Amazon Channel", "Netflix Kids", "... Apple TV channel" enz. Eén regel per dienst,
+// bij voorkeur de dienst zelf, anders de eerste variant.
+const VARIANT = /\s+(amazon channel|apple tv channel|roku premium channel|kids|basic with ads|standard with ads|with ads|premium plus|premium|essential)$/i;
+function baseName(n) {
+  let prev;
+  let cur = n.trim();
+  do { prev = cur; cur = cur.replace(VARIANT, ''); } while (cur !== prev);
+  return cur.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
 function dedupeChannels(list) {
-  const base = (n) => n.replace(/\s+(Amazon Channel|Apple TV Channel|Kids|basic with Ads|Standard with Ads)$/i, '').toLowerCase().replace(/\s+/g, '');
-  const direct = new Set(list.filter((p) => base(p.name) === p.name.toLowerCase().replace(/\s+/g, '')).map((p) => base(p.name)));
-  return list.filter((p) => base(p.name) === p.name.toLowerCase().replace(/\s+/g, '') || !direct.has(base(p.name)));
+  const groups = new Map();
+  for (const p of list) {
+    const key = baseName(p.name);
+    const cur = groups.get(key);
+    const isDirect = p.name.toLowerCase().replace(/[^a-z0-9]/g, '') === key;
+    if (!cur || (isDirect && !cur.direct)) groups.set(key, { p, direct: isDirect });
+  }
+  return [...groups.values()].map((g) => g.p);
 }
 
 // ---------- Ophalen ----------
@@ -489,7 +503,6 @@ async function main() {
       t.alsoIn = other;
     }
     const file = (ext) => join(DATA_DIR, `titles-${cc.toLowerCase()}.${ext}`);
-    await writeFile(file('json'), JSON.stringify(out, null, 1));
     await writeFile(file('js'), `window.TC_DATA = window.TC_DATA || {};\nwindow.TC_DATA[${JSON.stringify(cc)}] = ${JSON.stringify(out)};\n`);
   }
 
