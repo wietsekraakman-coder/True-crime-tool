@@ -33,6 +33,12 @@ button, select, input { font: inherit; color: inherit; }
 h1 { font-size: 20px; margin: 0; letter-spacing: 0.2px; }
 .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
+.countries { display: flex; gap: 4px; background: var(--panel); padding: 4px; border-radius: 999px; border: 1px solid var(--line); margin-left: auto; }
+.countries[hidden] { display: none; }
+.countries button { border: 0; background: transparent; padding: 8px 12px; border-radius: 999px; cursor: pointer; color: var(--muted); white-space: nowrap; }
+.countries button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); }
+.also { font-size: 12px; color: var(--muted); }
+.elsewhere { padding-left: 18px; color: #c3c7cf; line-height: 1.7; font-size: 14px; }
 .tabs { display: flex; gap: 4px; background: var(--panel); padding: 4px; border-radius: 999px; border: 1px solid var(--line); }
 .tabs button {
   border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; cursor: pointer; color: var(--muted);
@@ -139,6 +145,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
   .brand .sub { font-size: 11.5px; }
   h1 { font-size: 18px; }
   .tabs { width: 100%; }
+  .countries { margin-left: 0; width: 100%; }
+  .countries button { flex: 1; font-size: 13px; padding: 7px 4px; }
   .tabs button { flex: 1; padding: 8px 4px; font-size: 13px; white-space: nowrap; }
   .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 12px 0; }
   .stat { padding: 10px; }

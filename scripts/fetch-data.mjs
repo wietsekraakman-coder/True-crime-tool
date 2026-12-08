@@ -4,8 +4,7 @@
 //
 // Gebruik: node scripts/fetch-data.mjs
 // Omgevingsvariabelen (optioneel):
-//   TC_COUNTRY   standaard NL
-//   TC_LANGUAGE  standaard nl
+//   TC_COUNTRIES landen, komma-gescheiden (standaard NL,GB,US)
 //   TC_MAX       max. aantal documentaires om door te lopen (standaard 3000)
 //   TC_NEW_DAYS  aantal dagen terug voor "recent toegevoegd" (standaard 45)
 
@@ -20,15 +19,18 @@ const API = 'https://apis.justwatch.com/graphql';
 const IMAGES = 'https://images.justwatch.com';
 const SITE = 'https://www.justwatch.com';
 
-const COUNTRY = (process.env.TC_COUNTRY || 'NL').toUpperCase();
-const LANGUAGE = process.env.TC_LANGUAGE || 'nl';
+// Taal per land voor titels/omschrijvingen.
+const LANGUAGES = { NL: 'nl', GB: 'en', US: 'en', BE: 'nl', DE: 'de' };
+const COUNTRIES = (process.env.TC_COUNTRIES || 'NL,GB,US').split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
+let COUNTRY = COUNTRIES[0];
+let LANGUAGE = LANGUAGES[COUNTRY] || 'en';
 const MAX_TITLES = Number(process.env.TC_MAX || 3000);
 const NEW_DAYS = Number(process.env.TC_NEW_DAYS || 45);
 const PAGE = 100;
 // Alleen abonnementen en gratis diensten; huren/kopen laten we weg.
 const KEEP_MONETIZATION = new Set(['FLATRATE', 'FREE', 'ADS', 'FLATRATE_AND_BUY']);
 
-const warnings = [];
+let warnings = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function gql(operationName, query, variables, attempt = 1) {
@@ -214,11 +216,25 @@ function normaliseOffers(offers) {
   return dedupeChannels([...byPkg.values()]);
 }
 
-// "X Amazon Channel" en "Netflix Kids" zijn dubbelingen als de dienst zelf er ook al bij staat.
+// Varianten van dezelfde dienst samenvoegen: "Paramount Plus Premium/Essential",
+// "HBO Max Amazon Channel", "Netflix Kids", "... Apple TV channel" enz. Eén regel per dienst,
+// bij voorkeur de dienst zelf, anders de eerste variant.
+const VARIANT = /\s+(amazon channel|apple tv channel|roku premium channel|kids|basic with ads|standard with ads|with ads|premium plus|premium|essential)$/i;
+function baseName(n) {
+  let prev;
+  let cur = n.trim();
+  do { prev = cur; cur = cur.replace(VARIANT, ''); } while (cur !== prev);
+  return cur.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
 function dedupeChannels(list) {
-  const base = (n) => n.replace(/\s+(Amazon Channel|Apple TV Channel|Kids|basic with Ads|Standard with Ads)$/i, '').toLowerCase().replace(/\s+/g, '');
-  const direct = new Set(list.filter((p) => base(p.name) === p.name.toLowerCase().replace(/\s+/g, '')).map((p) => base(p.name)));
-  return list.filter((p) => base(p.name) === p.name.toLowerCase().replace(/\s+/g, '') || !direct.has(base(p.name)));
+  const groups = new Map();
+  for (const p of list) {
+    const key = baseName(p.name);
+    const cur = groups.get(key);
+    const isDirect = p.name.toLowerCase().replace(/[^a-z0-9]/g, '') === key;
+    if (!cur || (isDirect && !cur.direct)) groups.set(key, { p, direct: isDirect });
+  }
+  return [...groups.values()].map((g) => g.p);
 }
 
 // ---------- Ophalen ----------
@@ -348,10 +364,17 @@ async function readJson(path, fallback) {
 
 // ---------- Main ----------
 
-async function main() {
+// Bestandsnamen per land. NL houdt de oude namen, zodat bestaande history bewaard blijft.
+const suffix = (cc) => (cc === 'NL' ? '' : `-${cc.toLowerCase()}`);
+
+async function runCountry(cc) {
+  COUNTRY = cc;
+  LANGUAGE = LANGUAGES[cc] || 'en';
+  warnings = [];
+  console.log(`\n=== ${cc} ===`);
   const now = new Date();
   const today = isoDate(now);
-  const historyPath = join(DATA_DIR, 'history.json');
+  const historyPath = join(DATA_DIR, `history${suffix(cc)}.json`);
   const history = await readJson(historyPath, { firstRun: today, seen: {}, added: {} });
   history.added ||= {};
 
@@ -445,12 +468,51 @@ async function main() {
   };
 
   await mkdir(DATA_DIR, { recursive: true });
-  await writeFile(join(DATA_DIR, 'titles.json'), JSON.stringify(out, null, 1));
-  await writeFile(join(DATA_DIR, 'titles.js'), `window.TC_DATA = ${JSON.stringify(out)};\n`);
   await writeFile(historyPath, JSON.stringify(history, null, 0));
 
-  console.log(`Klaar: ${result.length} true-crime-titels (${skipped} andere docu's overgeslagen).`);
+  console.log(`Klaar ${cc}: ${result.length} true-crime-titels (${skipped} andere docu's overgeslagen).`);
   if (warnings.length) console.log('Waarschuwingen:\n- ' + warnings.join('\n- '));
+  return out;
+}
+
+async function main() {
+  const results = {};
+  for (const cc of COUNTRIES) {
+    try {
+      results[cc] = await runCountry(cc);
+    } catch (err) {
+      // Eén land dat faalt mag de rest niet tegenhouden; de vorige data van dat land blijft staan.
+      console.error(`Ophalen ${cc} mislukt:`, err.message);
+    }
+    await sleep(15000); // even op adem komen tussen landen (rate limit)
+  }
+  if (!Object.keys(results).length) throw new Error('Geen enkel land opgehaald');
+
+  // Per titel bijhouden in welke andere landen (en bij welke diensten) hij te zien is.
+  const where = new Map(); // id -> { CC: [dienstnamen] }
+  for (const [cc, out] of Object.entries(results)) {
+    for (const t of out.titles) {
+      if (!where.has(t.id)) where.set(t.id, {});
+      where.get(t.id)[cc] = t.providers.map((p) => p.name);
+    }
+  }
+  for (const [cc, out] of Object.entries(results)) {
+    for (const t of out.titles) {
+      const other = { ...where.get(t.id) };
+      delete other[cc];
+      t.alsoIn = other;
+    }
+    const file = (ext) => join(DATA_DIR, `titles-${cc.toLowerCase()}.${ext}`);
+    await writeFile(file('js'), `window.TC_DATA = window.TC_DATA || {};\nwindow.TC_DATA[${JSON.stringify(cc)}] = ${JSON.stringify(out)};\n`);
+  }
+
+  // Overzicht van beschikbare landen voor het dashboard.
+  const index = await readJson(join(DATA_DIR, 'countries.json'), {});
+  for (const [cc, out] of Object.entries(results)) {
+    index[cc] = { generatedAt: out.generatedAt, titles: out.titles.length };
+  }
+  await writeFile(join(DATA_DIR, 'countries.json'), JSON.stringify(index, null, 1));
+  await writeFile(join(DATA_DIR, 'countries.js'), `window.TC_COUNTRIES = ${JSON.stringify(index)};\n`);
 }
 
 main().catch((err) => {

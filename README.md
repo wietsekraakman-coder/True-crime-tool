@@ -3,7 +3,9 @@
 Een dashboard met het **actuele aanbod true crime documentaires en docuseries** op alle
 streamingdiensten in Nederland (Netflix, Prime Video, Disney+, HBO Max, Videoland,
 SkyShowtime, Apple TV+, NPO Start en meer), met een aparte weergave voor wat
-**recent is toegevoegd**.
+**recent is toegevoegd**. Ook het aanbod in het **Verenigd Koninkrijk** en de
+**Verenigde Staten** is te bekijken (landkeuze bovenin); per titel zie je in welke andere
+landen en bij welke diensten hij te zien is.
 
 ## Wat zie je
 
@@ -31,7 +33,8 @@ GraphQL-API, geen API-sleutel nodig).
 Lokaal (Node 18 of nieuwer):
 
 ```bash
-npm run fetch      # schrijft data/titles.json en data/titles.js
+npm run fetch      # schrijft data/titles-<land>.json/.js en data/countries.js
+TC_COUNTRIES=NL npm run fetch   # alleen Nederland
 open index.html    # of dubbelklik index.html
 ```
 

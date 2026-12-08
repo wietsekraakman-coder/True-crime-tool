@@ -1,7 +1,30 @@
 (function () {
   'use strict';
 
-  const DATA = window.TC_DATA || null;
+  // Data per land: window.TC_DATA = { NL: {...}, GB: {...} } (oud formaat: direct één NL-dataset).
+  const COUNTRY_NAMES = { NL: 'Nederland', GB: 'Verenigd Koninkrijk', US: 'Verenigde Staten', BE: 'België', DE: 'Duitsland' };
+  const COUNTRY_SHORT = { NL: 'NL', GB: 'VK', US: 'VS', BE: 'BE', DE: 'DE' };
+  const FLAGS = { NL: '🇳🇱', GB: '🇬🇧', US: '🇺🇸', BE: '🇧🇪', DE: '🇩🇪' };
+  let DATA = null;
+  function loadCountry(cc) {
+    return new Promise((resolve) => {
+      const have = () => window.TC_DATA && (window.TC_DATA[cc] || (cc === 'NL' && window.TC_DATA.titles ? window.TC_DATA : null));
+      if (have()) return resolve(have());
+      const sc = document.createElement('script');
+      sc.src = `data/titles-${cc.toLowerCase()}.js`;
+      sc.onload = () => resolve(have() || null);
+      sc.onerror = () => {
+        if (cc !== 'NL') return resolve(null);
+        // Terugval op het oude bestand
+        const old = document.createElement('script');
+        old.src = 'data/titles.js';
+        old.onload = () => resolve(have() || null);
+        old.onerror = () => resolve(null);
+        document.head.appendChild(old);
+      };
+      document.head.appendChild(sc);
+    });
+  }
   const STORE_KEY = 'tc-radar-v1';
   const PAGE_SIZE = 60;
 
@@ -60,6 +83,7 @@
   // ---------- State ----------
   const state = Object.assign({
     view: 'recent',
+    country: 'NL',
     q: '',
     type: '',
     minScore: '0',
@@ -72,8 +96,8 @@
   let showAllProviders = false;
 
   function savePrefs() {
-    const { view, type, minScore, period, sort, hideSeen, providers } = state;
-    store.prefs = { view, type, minScore, period, sort, hideSeen, providers };
+    const { view, country, type, minScore, period, sort, hideSeen, providers } = state;
+    store.prefs = { view, country, type, minScore, period, sort, hideSeen, providers };
     persist();
   }
 
@@ -125,7 +149,7 @@
   function renderHeader() {
     if (!DATA) return;
     const gen = new Date(DATA.generatedAt);
-    $('#updated').textContent = `Bijgewerkt ${gen.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })} om ${gen.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })} · ${DATA.titles.length} true crime docu's in ${DATA.country === 'NL' ? 'Nederland' : DATA.country}`;
+    $('#updated').textContent = `Bijgewerkt ${gen.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })} om ${gen.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })} · ${DATA.titles.length} true crime docu's in ${COUNTRY_NAMES[DATA.country] || DATA.country}`;
 
     const titles = DATA.titles;
     const new7 = titles.filter((t) => daysAgo(t.added) <= 7).length;
@@ -159,6 +183,11 @@
     $('#providers').innerHTML = `<button class="chip reset" data-prov="" aria-pressed="${!sel.size}">Alle diensten</button>${chips}${toggle}`;
   }
 
+  function alsoInText(t) {
+    const cc = Object.keys(t.alsoIn || {});
+    return cc.map((c) => `${FLAGS[c] || ''} ${COUNTRY_SHORT[c] || c}`).join(', ');
+  }
+
   function cardHtml(t) {
     const score = imdb(t);
     const added = t._added || t.added;
@@ -183,6 +212,7 @@
           ${added && !isNew ? `<span class="badge">+ ${fmtDate(added)}</span>` : ''}
         </div>
         <div class="desc">${esc(t.description) || '<em>Geen omschrijving beschikbaar.</em>'}</div>
+        ${alsoInText(t) ? `<div class="also">Ook te zien in ${esc(alsoInText(t))}</div>` : ''}
         <div class="svc">${provs}${more}
           <span class="actions">
             <button class="icon-btn" data-act="save" aria-pressed="${!!store.saved[t.id]}" title="Op mijn lijst">${store.saved[t.id] ? '★' : '☆'} Lijst</button>
@@ -247,7 +277,7 @@
       s.tomatometer != null && { v: `${s.tomatometer}%`, k: 'Rotten Tomatoes' },
       s.tmdb != null && { v: fmtScore(s.tmdb), k: 'TMDB' },
       s.justwatch != null && { v: `${s.justwatch}%`, k: 'JustWatch-fans' },
-      t.chartRank && { v: `#${t.chartRank}`, k: 'populariteit in NL' },
+      t.chartRank && { v: `#${t.chartRank}`, k: `populariteit in ${COUNTRY_SHORT[DATA.country] || DATA.country}` },
     ].filter(Boolean);
     const watch = t.providers.map((p) => {
       const meta = [
@@ -277,8 +307,9 @@
           </div>
           ${scores.length ? `<div class="scores">${scores.map((x) => `<div class="score"><div class="v">${x.v}</div><div class="k">${esc(x.k)}</div></div>`).join('')}</div>` : ''}
           <p class="d-desc">${esc(t.description) || '<em>Geen omschrijving beschikbaar.</em>'}</p>
-          <h3>Waar te kijken</h3>
+          <h3>Waar te kijken in ${esc(COUNTRY_NAMES[DATA.country] || DATA.country)}</h3>
           <div class="watch">${watch}</div>
+          ${Object.keys(t.alsoIn || {}).length ? `<h3>Ook beschikbaar in</h3><ul class="elsewhere">${Object.entries(t.alsoIn).map(([c, names]) => `<li>${FLAGS[c] || ''} <strong>${esc(COUNTRY_NAMES[c] || c)}</strong>: ${esc(names.join(', '))}</li>`).join('')}</ul>` : ''}
           <div class="actions" style="margin-top:14px">
             <button class="icon-btn" data-act="save" data-id="${esc(t.id)}" aria-pressed="${!!store.saved[t.id]}">${store.saved[t.id] ? '★ Op mijn lijst' : '☆ Op mijn lijst zetten'}</button>
             <button class="icon-btn" data-act="seen" data-id="${esc(t.id)}" aria-pressed="${!!store.seen[t.id]}">${store.seen[t.id] ? '✓ Gezien' : 'Markeer als gezien'}</button>
@@ -365,10 +396,32 @@
     });
   }
 
-  // Bewaarde dienst-filters die niet meer bestaan opruimen.
-  if (DATA) {
-    const known = new Set(DATA.providers.map((p) => p.id));
-    state.providers = (state.providers || []).filter((id) => known.has(id));
+  function renderCountries() {
+    const list = Object.keys(window.TC_COUNTRIES || { NL: 1 });
+    const el = $('#countries');
+    if (list.length < 2) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = list.map((c) => `<button data-cc="${c}" aria-pressed="${c === state.country}" title="${esc(COUNTRY_NAMES[c] || c)}">${FLAGS[c] || ''} ${COUNTRY_SHORT[c] || c}</button>`).join('');
+  }
+
+  async function switchCountry(cc, keepProviders) {
+    state.country = cc;
+    $('#main').innerHTML = '<div class="empty">Laden…</div>';
+    DATA = await loadCountry(cc);
+    if (!DATA && cc !== 'NL') return switchCountry('NL', false);
+    if (!keepProviders) state.providers = [];
+    // Bewaarde dienst-filters die in dit land niet bestaan opruimen.
+    if (DATA) {
+      const known = new Set(DATA.providers.map((p) => p.id));
+      state.providers = (state.providers || []).filter((id) => known.has(id));
+    }
+    limit = PAGE_SIZE;
+    showAllProviders = false;
+    savePrefs();
+    renderCountries();
+    renderHeader();
+    renderProviders();
+    render();
   }
 
   // Logo's die niet laden verbergen in plaats van een kapot plaatje te tonen.
@@ -377,7 +430,10 @@
   }, true);
 
   bind();
-  renderHeader();
-  renderProviders();
-  render();
+  $('#countries').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cc]');
+    if (b && b.dataset.cc !== state.country) switchCountry(b.dataset.cc, false);
+  });
+  const available = Object.keys(window.TC_COUNTRIES || { NL: 1 });
+  switchCountry(available.includes(state.country) ? state.country : 'NL', true);
 })();
