@@ -44,8 +44,6 @@
     if (t.type === 'SHOW') {
       const parts = [];
       if (t.seasons) parts.push(t.seasons === 1 ? '1 seizoen' : `${t.seasons} seizoenen`);
-      const eps = Math.max(0, ...t.providers.map((p) => p.episodes || 0));
-      if (eps) parts.push(`${eps} afl.`);
       if (t.runtime) parts.push(`±${t.runtime} min/afl.`);
       return parts.join(' · ') || 'Serie';
     }
@@ -70,6 +68,7 @@
     providers: [],
   }, store.prefs);
   let limit = PAGE_SIZE;
+  let showAllProviders = false;
 
   function savePrefs() {
     const { view, type, minScore, period, sort, hideSeen, providers } = state;
@@ -145,11 +144,18 @@
   function renderProviders() {
     if (!DATA) return;
     const sel = new Set(state.providers);
-    const chips = DATA.providers.map((p) => `
+    // Grote diensten altijd tonen, kleine niches achter "meer".
+    const main = DATA.providers.filter((p, i) => i < 10 || sel.has(p.id));
+    const rest = DATA.providers.filter((p) => !main.includes(p));
+    const list = showAllProviders ? DATA.providers : main;
+    const chips = list.map((p) => `
       <button class="chip" data-prov="${p.id}" aria-pressed="${sel.has(p.id)}" title="${esc(p.name)}">
         ${p.icon ? `<img src="${esc(p.icon)}" alt="" loading="lazy">` : ''}${esc(p.name)} <span class="c">${p.count}</span>
       </button>`).join('');
-    $('#providers').innerHTML = `<button class="chip reset" data-prov="" aria-pressed="${!sel.size}">Alle diensten</button>${chips}`;
+    const toggle = rest.length
+      ? `<button class="chip reset" data-more="1">${showAllProviders ? 'Minder' : `+ ${rest.length} meer`}</button>`
+      : '';
+    $('#providers').innerHTML = `<button class="chip reset" data-prov="" aria-pressed="${!sel.size}">Alle diensten</button>${chips}${toggle}`;
   }
 
   function cardHtml(t) {
@@ -160,7 +166,7 @@
       ? `<img src="${esc(p.icon)}" alt="${esc(p.name)}" title="${esc(p.name)}${p.added ? ' · toegevoegd ' + fmtDate(p.added) : ''}" loading="lazy">`
       : `<span class="badge">${esc(p.name)}</span>`).join('');
     const more = t.providers.length > 5 ? `<span class="more">+${t.providers.length - 5}</span>` : '';
-    const newSeason = t.providers.find((p) => p.newSeason);
+    const newSeason = t.providers.find((p) => p.newSeason > 1);
     return `
     <article class="card${store.seen[t.id] ? ' seen' : ''}" tabindex="0" data-id="${esc(t.id)}">
       <div class="poster" style="${t.poster ? `background-image:url('${esc(t.poster)}')` : ''}">${t.poster ? '' : `<div class="ph">${esc(t.title)}</div>`}</div>
@@ -244,7 +250,7 @@
       const meta = [
         p.kind === 'gratis' ? 'Gratis' : 'Abonnement',
         p.added ? `toegevoegd ${fmtDate(p.added)}` : p.firstSeen ? `gezien sinds ${fmtDate(p.firstSeen)}` : '',
-        p.newSeason ? `seizoen ${p.newSeason} nieuw` : '',
+        p.newSeason > 1 ? `seizoen ${p.newSeason} nieuw` : '',
         p.availableTo ? `beschikbaar t/m ${fmtDate(String(p.availableTo).slice(0, 10))}` : '',
       ].filter(Boolean).join(' · ');
       return `<a href="${esc(p.link || t.url || '#')}" target="_blank" rel="noopener">
@@ -323,6 +329,7 @@
     });
 
     $('#providers').addEventListener('click', (e) => {
+      if (e.target.closest('[data-more]')) { showAllProviders = !showAllProviders; renderProviders(); return; }
       const b = e.target.closest('[data-prov]');
       if (!b) return;
       const id = b.dataset.prov ? Number(b.dataset.prov) : null;
