@@ -103,10 +103,93 @@
     persist();
   }
 
+  // ---------- Zoeken ----------
+  // Omschrijvingen zijn meestal Engels, dus Nederlandse zoekwoorden vertalen we naar Engelse varianten.
+  // Elk zoekwoord moet ergens voorkomen (titel, omschrijving, dienst of jaar); hoofdletters en accenten tellen niet.
+  const SYNONYMS = {
+    moord: ['moord', 'murder', 'killed', 'killing', 'killer', 'homicide', 'slain'],
+    vermoord: ['vermoord', 'murder', 'killed', 'slain'],
+    seriemoord: ['seriemoord', 'serial killer', 'serial murder'],
+    moordenaar: ['moordenaar', 'murderer', 'killer'],
+    doder: ['killer', 'murderer'],
+    sekte: ['sekte', 'cult', 'sect'],
+    oplicht: ['oplicht', 'scam', 'con man', 'con artist', 'conman', 'fraud', 'swindl', 'grifter', 'catfish'],
+    fraude: ['fraude', 'fraud', 'scam', 'ponzi'],
+    bedrieg: ['bedrieg', 'scam', 'fraud', 'deceiv', 'swindl'],
+    vermist: ['vermist', 'missing', 'disappear', 'vanish'],
+    verdwijn: ['verdwijn', 'disappear', 'missing', 'vanish'],
+    verdwen: ['verdwen', 'disappear', 'missing', 'vanish'],
+    ontvoer: ['ontvoer', 'kidnap', 'abduct'],
+    gevangenis: ['gevangenis', 'prison', 'jail', 'inmate', 'incarcerat'],
+    rechtszaak: ['rechtszaak', 'trial', 'court', 'jury'],
+    rechtbank: ['rechtbank', 'court', 'trial'],
+    proces: ['proces', 'trial', 'court'],
+    politie: ['politie', 'police', 'cop', 'detective'],
+    rechercheur: ['rechercheur', 'detective', 'investigator'],
+    onopgelost: ['onopgelost', 'unsolved', 'cold case'],
+    verkracht: ['verkracht', 'rape', 'sexual assault'],
+    misbruik: ['misbruik', 'abuse'],
+    overval: ['overval', 'heist', 'robbery', 'robber'],
+    roof: ['roof', 'heist', 'robbery', 'theft'],
+    drugs: ['drugs', 'drug', 'cartel', 'cocaine', 'narco'],
+    maffia: ['maffia', 'mafia', 'mobster', 'gangster'],
+    bende: ['bende', 'gang', 'cartel'],
+    vergiftig: ['vergiftig', 'poison'],
+    schietpartij: ['schietpartij', 'shooting', 'gunman', 'shot'],
+    doodgeschoten: ['doodgeschoten', 'shot', 'shooting'],
+    stalker: ['stalker', 'stalk'],
+    spion: ['spion', 'spy', 'espionage'],
+    terreur: ['terreur', 'terror', 'bomb'],
+    aanslag: ['aanslag', 'attack', 'bomb', 'assassinat'],
+    hacker: ['hacker', 'hack', 'cyber'],
+    doodstraf: ['doodstraf', 'death row', 'execution', 'death penalty'],
+    onschuldig: ['onschuldig', 'wrongful', 'innocent', 'exonerat'],
+    huiselijk: ['huiselijk', 'domestic'],
+    kind: ['kind', 'child', 'kid'],
+    kinderen: ['kinderen', 'children', 'kids'],
+    vrouw: ['vrouw', 'woman', 'wife'],
+    familie: ['familie', 'family'],
+    nederland: ['nederland', 'dutch', 'netherlands', 'amsterdam', 'rotterdam'],
+    nederlands: ['nederlands', 'dutch', 'netherlands'],
+    amerika: ['amerika', 'america', 'american', 'u.s.'],
+    engeland: ['engeland', 'england', 'british', 'london'],
+  };
+  const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  function parseQuery(q) {
+    const words = fold(q).match(/"[^"]+"|[^\s,]+/g) || [];
+    return words
+      .map((w) => w.replace(/"/g, '').trim())
+      .filter((w) => w.length > 1)
+      .map((w) => {
+        // Zoekwoord + alle vertalingen waarvan de Nederlandse stam in het woord zit (bv. "moorden" -> moord).
+        const alts = new Set([w]);
+        for (const [stem, list] of Object.entries(SYNONYMS)) {
+          if (w.startsWith(stem) || (stem.length > 4 && w.includes(stem))) list.forEach((x) => alts.add(x));
+        }
+        // Woord moet aan het begin van een woord beginnen ("cult" niet in "difficult").
+        return [...alts].map((a) => new RegExp('(?:^|[^a-z0-9])' + a.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      });
+  }
+
+  const searchCache = new WeakMap();
+  function haystack(t) {
+    let h = searchCache.get(t);
+    if (!h) {
+      h = ` ${fold([t.title, t.description, t.year, typeLabel(t), t.providers.map((p) => p.name).join(' ')].join(' '))} `;
+      searchCache.set(t, h);
+    }
+    return h;
+  }
+  function matchesQuery(t, terms) {
+    const h = haystack(t);
+    return terms.every((alts) => alts.some((re) => re.test(h)));
+  }
+
   // ---------- Filteren ----------
   function filtered() {
     if (!DATA) return [];
-    const q = state.q.trim().toLowerCase();
+    const terms = parseQuery(state.q);
     const minScore = Number(state.minScore) || 0;
     const minVotes = Number(state.minVotes) || 0;
     const maxSeasons = Number(state.maxSeasons) || 0;
@@ -123,7 +206,7 @@
       if (minYear && (t.year || 0) < minYear) return false;
       if (provs.size && !t.providers.some((p) => provs.has(p.id))) return false;
       if (state.hideSeen && store.seen[t.id]) return false;
-      if (q && !`${t.title} ${t.description}`.toLowerCase().includes(q)) return false;
+      if (terms.length && !matchesQuery(t, terms)) return false;
       return true;
     });
 
@@ -230,6 +313,35 @@
     </article>`;
   }
 
+  // Hoeveel er gevonden is en welke filters aan staan, met één knop om alles te wissen.
+  function activeFilters() {
+    const out = [];
+    if (state.q.trim()) out.push(`"${state.q.trim()}"`);
+    if (state.type) out.push(state.type === 'MOVIE' ? 'films' : 'series');
+    if (Number(state.minScore)) out.push(`IMDb ${String(state.minScore).replace('.', ',')}+`);
+    if (Number(state.minVotes)) out.push(`${Number(state.minVotes).toLocaleString('nl-NL')}+ stemmen`);
+    if (Number(state.maxSeasons)) out.push(`max. ${state.maxSeasons} seiz.`);
+    if (state.period) out.push(state.period === '1' ? 'dit jaar' : `laatste ${state.period} jaar`);
+    if (state.providers.length) out.push(state.providers.map((id) => (DATA.providers.find((p) => p.id === id) || {}).name).filter(Boolean).join(', '));
+    if (state.hideSeen) out.push('zonder gezien');
+    return out;
+  }
+  function resultBar(n) {
+    const f = activeFilters();
+    const what = state.view === 'recent' ? 'recent toegevoegd' : state.view === 'list' ? 'op je lijst' : 'gevonden';
+    return `<div class="resultbar"><span><strong>${n.toLocaleString('nl-NL')}</strong> ${n === 1 ? 'docu' : "docu's"} ${what}${f.length ? ` · ${esc(f.join(' · '))}` : ''}</span>
+      ${f.length ? '<button class="icon-btn" id="reset">Filters wissen</button>' : ''}</div>`;
+  }
+  function resetFilters() {
+    Object.assign(state, { q: '', type: '', minScore: '0', minVotes: '0', maxSeasons: '0', period: '', hideSeen: false, providers: [] });
+    for (const id of ['q', 'type', 'minScore', 'minVotes', 'maxSeasons', 'period']) $('#' + id).value = state[id];
+    $('#hideSeen').checked = false;
+    limit = PAGE_SIZE;
+    savePrefs();
+    renderProviders();
+    render();
+  }
+
   function render() {
     const main = $('#main');
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
@@ -244,32 +356,38 @@
     }
 
     const list = filtered();
+    const bar = resultBar(list.length);
     if (!list.length) {
-      const msg = state.view === 'list'
+      const msg = state.view === 'list' && !Object.keys(store.saved).length
         ? 'Je lijst is nog leeg. Klik op ☆ Lijst bij een docu om hem te bewaren.'
         : state.view === 'recent'
           ? 'Geen nieuwe docu\'s gevonden met deze filters in de afgelopen 60 dagen.'
           : 'Niets gevonden met deze filters.';
-      main.innerHTML = `<div class="empty">${msg}</div>`;
+      main.innerHTML = `${bar}<div class="empty">${msg}</div>`;
       return;
     }
 
     const shown = list.slice(0, limit);
-    let html = '';
+    let html = bar;
     if (state.view === 'recent' && state.sort === 'added') {
+      const groupOf = (t) => {
+        const d = daysAgo(t._added);
+        return d <= 1 ? 'Vandaag en gisteren' : d <= 7 ? 'Afgelopen week' : d <= 14 ? 'Vorige week' : d <= 31 ? 'Afgelopen maand' : 'Eerder (tot 60 dagen)';
+      };
+      const totals = new Map();
+      for (const t of list) totals.set(groupOf(t), (totals.get(groupOf(t)) || 0) + 1);
       const groups = new Map();
       for (const t of shown) {
-        const d = daysAgo(t._added);
-        const key = d <= 1 ? 'Vandaag en gisteren' : d <= 7 ? 'Afgelopen week' : d <= 14 ? 'Vorige week' : d <= 31 ? 'Afgelopen maand' : 'Eerder (tot 60 dagen)';
+        const key = groupOf(t);
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(t);
       }
       for (const [k, items] of groups) {
-        html += `<section class="group"><h2>${esc(k)}<span class="cnt">${items.length}</span></h2><div class="grid">${items.map(cardHtml).join('')}</div></section>`;
+        html += `<section class="group"><h2>${esc(k)}<span class="cnt">${totals.get(k)}</span></h2><div class="grid">${items.map(cardHtml).join('')}</div></section>`;
       }
     } else {
       const label = state.view === 'list' ? 'Mijn lijst' : state.view === 'recent' ? 'Recent toegevoegd' : "Alle true crime docu's";
-      html = `<section class="group"><h2>${label}<span class="cnt">${list.length}</span></h2><div class="grid">${shown.map(cardHtml).join('')}</div></section>`;
+      html += `<section class="group"><h2>${label}<span class="cnt">${list.length}</span></h2><div class="grid">${shown.map(cardHtml).join('')}</div></section>`;
     }
     if (list.length > limit) html += `<button class="more-btn" id="more">Toon meer (${list.length - limit} over)</button>`;
     main.innerHTML = html;
@@ -350,6 +468,8 @@
       el.value = state[id];
       el.addEventListener(id === 'q' ? 'input' : 'change', () => {
         state[id] = el.value;
+        // Zoeken doorzoekt altijd het hele aanbod, niet alleen de recent toegevoegde titels.
+        if (id === 'q' && el.value.trim() && state.view === 'recent') state.view = 'all';
         limit = PAGE_SIZE;
         savePrefs();
         render();
@@ -385,6 +505,7 @@
 
     $('#main').addEventListener('click', (e) => {
       if (e.target.id === 'more') { limit += PAGE_SIZE; render(); return; }
+      if (e.target.id === 'reset') { resetFilters(); return; }
       const card = e.target.closest('.card');
       if (!card) return;
       const act = e.target.closest('[data-act]');
