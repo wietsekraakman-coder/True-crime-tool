@@ -87,6 +87,8 @@
     q: '',
     type: '',
     minScore: '0',
+    minVotes: '0',
+    maxSeasons: '3',
     period: '',
     sort: 'added',
     hideSeen: false,
@@ -96,8 +98,8 @@
   let showAllProviders = false;
 
   function savePrefs() {
-    const { view, country, type, minScore, period, sort, hideSeen, providers } = state;
-    store.prefs = { view, country, type, minScore, period, sort, hideSeen, providers };
+    const { view, country, type, minScore, minVotes, maxSeasons, period, sort, hideSeen, providers } = state;
+    store.prefs = { view, country, type, minScore, minVotes, maxSeasons, period, sort, hideSeen, providers };
     persist();
   }
 
@@ -106,6 +108,8 @@
     if (!DATA) return [];
     const q = state.q.trim().toLowerCase();
     const minScore = Number(state.minScore) || 0;
+    const minVotes = Number(state.minVotes) || 0;
+    const maxSeasons = Number(state.maxSeasons) || 0;
     const minYear = state.period ? today.getFullYear() - Number(state.period) + 1 : 0;
     const provs = new Set(state.providers);
 
@@ -113,6 +117,9 @@
       if (state.view === 'list' && !store.saved[t.id]) return false;
       if (state.type && t.type !== state.type) return false;
       if (minScore && (imdb(t) || 0) < minScore) return false;
+      if (minVotes && ((t.scores && t.scores.imdbVotes) || 0) < minVotes) return false;
+      // Langlopende tv-programma's (bv. 6+ seizoenen) zijn meestal geen docuserie.
+      if (maxSeasons && t.type === 'SHOW' && (t.seasons || 1) > maxSeasons) return false;
       if (minYear && (t.year || 0) < minYear) return false;
       if (provs.size && !t.providers.some((p) => provs.has(p.id))) return false;
       if (state.hideSeen && store.seen[t.id]) return false;
@@ -337,7 +344,7 @@
 
   // ---------- Events ----------
   function bind() {
-    const ids = ['q', 'type', 'minScore', 'period', 'sort'];
+    const ids = ['q', 'type', 'minScore', 'minVotes', 'maxSeasons', 'period', 'sort'];
     for (const id of ids) {
       const el = $('#' + id);
       el.value = state[id];
